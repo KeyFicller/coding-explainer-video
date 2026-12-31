@@ -237,31 +237,116 @@ def fit_mixed_size(s: str, max_w: float, start_size: int, min_size: int = 10,
     return sz
 
 
-# --- Zero-drift code parsing & syntax coloring ---
+# --- Zero-drift code parsing & multi-language syntax coloring ---
+CPP_KEYWORDS = {
+    "struct", "class", "enum", "union", "namespace", "template", "typename",
+    "concept", "requires", "auto", "constexpr", "consteval", "constinit",
+    "const", "volatile", "mutable", "static", "inline", "extern", "register",
+    "thread_local", "virtual", "override", "final", "explicit", "friend",
+    "public", "private", "protected", "using", "typedef", "operator", "sizeof",
+    "alignas", "alignof", "decltype", "typeid", "noexcept", "new", "delete",
+    "this", "nullptr", "true", "false", "if", "else", "switch", "case",
+    "default", "for", "while", "do", "break", "continue", "goto", "return",
+    "try", "catch", "throw", "static_assert", "co_await", "co_yield",
+    "co_return", "export", "import", "module",
+    # CUDA qualifiers (commonly inside .cu / .cuh / .hpp)
+    "__global__", "__device__", "__host__", "__shared__", "__constant__",
+}
+CPP_TYPES = {
+    "void", "bool", "char", "wchar_t", "char8_t", "char16_t", "char32_t",
+    "short", "int", "long", "float", "double", "signed", "unsigned",
+    "size_t", "ssize_t", "ptrdiff_t", "int8_t", "int16_t", "int32_t", "int64_t",
+    "uint8_t", "uint16_t", "uint32_t", "uint64_t", "uintptr_t",
+    "string", "string_view", "vector", "array", "map", "unordered_map",
+    "set", "unordered_set", "optional", "variant", "expected", "pair", "tuple",
+    "unique_ptr", "shared_ptr", "weak_ptr", "span", "queue", "stack", "deque",
+    "coroutine_handle", "suspend_always", "suspend_never", "std", "meta",
+    "dim3", "cudaError_t",
+}
+GLSL_KEYWORDS = {
+    "layout", "uniform", "varying", "attribute", "in", "out", "inout",
+    "flat", "smooth", "centroid", "const", "struct", "if", "else", "for",
+    "while", "do", "break", "continue", "return", "discard", "true", "false",
+    "precision", "highp", "mediump", "lowp", "buffer", "shared", "coherent",
+    "restrict", "readonly", "writeonly", "local_size_x", "local_size_y", "local_size_z",
+}
+GLSL_TYPES = {
+    "void", "bool", "int", "uint", "float", "double",
+    "vec2", "vec3", "vec4", "ivec2", "ivec3", "ivec4", "uvec2", "uvec3", "uvec4",
+    "bvec2", "bvec3", "bvec4", "mat2", "mat3", "mat4", "sampler2D", "samplerCube",
+    "image2D", "atomic_uint",
+}
+PY_KEYWORDS = {
+    "def", "class", "return", "yield", "async", "await", "import", "from", "as",
+    "if", "elif", "else", "for", "while", "break", "continue", "pass", "try",
+    "except", "finally", "raise", "with", "lambda", "match", "case", "True",
+    "False", "None", "and", "or", "not", "in", "is", "global", "nonlocal",
+    "assert", "del", "dataclass",
+}
+PY_TYPES = {
+    "str", "int", "float", "bool", "list", "dict", "tuple", "set", "bytes",
+    "object", "Optional", "Literal", "Any", "Sequence", "Callable", "Iterable",
+    "Union", "Final", "TypeVar", "Generator", "AsyncGenerator", "Coroutine",
+}
 TS_KEYWORDS = {
     "type", "interface", "const", "let", "var", "function", "return", "export",
-    "import", "from", "async", "await", "try", "catch", "throw", "new", "if",
-    "else", "for", "of", "in", "switch", "case", "default", "extends", "keyof",
-    "typeof", "readonly", "satisfies", "as", "never", "unknown", "any", "void",
-    "true", "false", "null", "undefined", "class", "while", "def", "match",
-    "dataclass", "lambda", "with", "yield",
+    "import", "from", "async", "await", "try", "catch", "finally", "throw",
+    "new", "if", "else", "for", "of", "in", "while", "do", "break", "continue",
+    "switch", "case", "default", "extends", "implements", "keyof", "typeof",
+    "instanceof", "readonly", "satisfies", "as", "infer", "true", "false",
+    "null", "undefined", "class", "static", "public", "private", "protected",
+    "abstract", "enum", "namespace", "yield", "delete",
 }
 TS_TYPES = {
-    # TypeScript / JS built-ins
+    "void", "never", "unknown", "any",
     "string", "number", "boolean", "object", "bigint", "symbol",
     "Record", "Partial", "Readonly", "Promise", "AbortSignal", "AbortController",
     "AsyncGenerator", "ReadonlyArray", "Set", "Map", "Array", "Error",
     "Uint8Array", "Int32Array", "Float32Array", "Buffer", "BigInt",
-    # Python built-ins
-    "str", "int", "float", "bool", "list", "dict", "tuple", "set", "bytes", "Optional", "Literal",
-    # C++ standard types
-    "size_t", "uint8_t", "uint32_t", "uint64_t", "int32_t", "int64_t",
-    "vector", "array", "string_view", "optional", "variant", "pair", "queue", "stack", "deque",
 }
 
+_LANG_TABLE: dict[str, tuple[set[str], set[str]]] = {
+    "cpp": (CPP_KEYWORDS, CPP_TYPES),
+    "glsl": (GLSL_KEYWORDS, GLSL_TYPES),
+    "py": (PY_KEYWORDS, PY_TYPES),
+    "ts": (TS_KEYWORDS, TS_TYPES),
+}
+
+_CPP_PP_RE = re.compile(r"^\s*#\s*(?:include|define|undef|if|ifdef|ifndef|elif|else|endif|pragma|error|warning|line|version)\b")
+_DECL_TYPE_PREV = {"struct", "class", "enum", "union", "interface", "type", "namespace", "typename", "concept"}
 TOKEN_RE = re.compile(
-    r"(//.*$|#.*$|`[^`]*`|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|\b\d+\b|\b[A-Za-z_][A-Za-z0-9_]*\b|\S|\s+)"
+    r"(//.*$|`[^`]*`|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|#\s*[A-Za-z_][A-Za-z0-9_]*|#.*$|\b\d+(?:\.\d+)?[uUlLfF]*\b|\b[A-Za-z_][A-Za-z0-9_]*\b|\S|\s+)"
 )
+PY_TOKEN_RE = re.compile(
+    r"(#.*$|@[A-Za-z_][A-Za-z0-9_\.]*|[fbrFBR]{0,2}\"\"\"[\s\S]*?\"\"\"|[fbrFBR]{0,2}\"(?:\\.|[^\"\\])*\"|[fbrFBR]{0,2}'(?:\\.|[^'\\])*'|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b|\S|\s+)"
+)
+FN_CALL_COLOR = "#79C0FF"
+
+
+def infer_lang(filename: str, lines: list[str] | None = None) -> str:
+    low = filename.lower()
+    m = re.search(r"\.([a-z0-9]+)(?:\b|\s|$)", low)
+    ext = m.group(1) if m else ""
+    if ext in ("cpp", "cc", "cxx", "hpp", "hh", "h", "cu", "cuh", "c", "ipp"):
+        return "cpp"
+    if ext in ("glsl", "vert", "frag", "comp", "geom", "tesc", "tese", "shader"):
+        return "glsl"
+    if ext in ("py", "pyi"):
+        return "py"
+    if ext in ("ts", "tsx", "js", "jsx", "mjs", "cjs"):
+        return "ts"
+    # Content-based sniff when panel title has no extension (e.g. draw_columns)
+    if lines:
+        blob = "\n".join(lines)
+        if any(k in blob for k in ("co_await", "co_yield", "co_return", "std::", "template <", "template<", "constexpr", "noexcept", "struct ", "#include")):
+            return "cpp"
+        if any(k in blob for k in ("vec2", "vec3", "vec4", "mat4", "gl_Position", "gl_GlobalInvocationID", "uniform ", "layout(")):
+            return "glsl"
+        if re.search(r"(^|\n)\s*(def |from \w+ import |class \w+\(|@\w+)", blob):
+            return "py"
+        if any(k in blob for k in ("interface ", "const ", "=>", "Promise<", "readonly ", "satisfies ")):
+            return "ts"
+    return "cpp"
 
 
 def parse_code_with_marks(raw_lines: list[str]) -> tuple[list[str], dict[str, int]]:
@@ -279,28 +364,67 @@ def parse_code_with_marks(raw_lines: list[str]) -> tuple[list[str], dict[str, in
     return clean, marks
 
 
-def tokenize_ts(line: str) -> list[tuple[str, str]]:
-    """Return list of (token_text, hex_color)."""
+def tokenize_code(line: str, lang: str = "cpp") -> list[tuple[str, str]]:
+    """Language-aware tokenizer returning [(token_text, hex_color), ...]."""
+    eff = lang if lang in _LANG_TABLE else infer_lang("", [line])
+    kws, types = _LANG_TABLE[eff]
+    pat = PY_TOKEN_RE if eff == "py" else TOKEN_RE
+
+    raw = [(m.group(0), m.end()) for m in pat.finditer(line)]
+    is_pp_line = (eff in ("cpp", "glsl")) and bool(_CPP_PP_RE.match(line))
+    is_include_angle = is_pp_line and bool(re.match(r"^\s*#\s*include\b", line))
+    in_angle_hdr = False
+    prev_sig = ""
     out: list[tuple[str, str]] = []
-    for m in TOKEN_RE.finditer(line):
-        tok = m.group(0)
+
+    for tok, end_pos in raw:
         if tok.isspace():
             out.append((tok, TEXT_HI))
-        elif tok.startswith("//") or tok.startswith("#"):
+            continue
+        if in_angle_hdr:
+            out.append((tok, GOLD))
+            if tok == ">":
+                in_angle_hdr = False
+            continue
+        if tok.startswith("//"):
             out.append((tok, "#5E7086"))
-        elif tok[0] in ("'", '"', "`"):
+        elif tok.startswith("#"):
+            if is_pp_line and re.match(r"^#\s*[A-Za-z_]", tok):
+                out.append((tok, PURPLE))
+            else:
+                out.append((tok, "#5E7086"))
+        elif eff == "py" and tok.startswith("@"):
+            out.append((tok, GOLD))
+        elif tok[0] in ("'", '"', "`") or (eff == "py" and re.match(r"^[fbrFBR]{1,2}[\"']", tok)):
+            out.append((tok, GOLD))
+        elif is_include_angle and tok == "<":
+            in_angle_hdr = True
             out.append((tok, GOLD))
         elif tok[0].isdigit():
             out.append((tok, "#FF9084"))
-        elif tok in TS_KEYWORDS:
+        elif tok in kws:
             out.append((tok, PURPLE))
-        elif tok in TS_TYPES:
+        elif tok in types:
             out.append((tok, CYAN))
-        elif tok in ("=", "=>", ":", "|", "&", "<", ">", "{", "}", "(", ")", "[", "]", ",", ";", ".", "?", "!", "*"):
+        elif tok[0].isalpha() or tok[0] == "_":
+            rest = line[end_pos:].lstrip()
+            if prev_sig in _DECL_TYPE_PREV:
+                out.append((tok, CYAN))
+            elif rest.startswith("("):
+                out.append((tok, FN_CALL_COLOR))
+            else:
+                out.append((tok, TEXT_HI))
+        elif tok in ("=", "=>", ":", "|", "&", "<", ">", "{", "}", "(", ")", "[", "]", ",", ";", ".", "?", "!", "*", "-", "+", "/"):
             out.append((tok, "#9EB0C5"))
         else:
             out.append((tok, TEXT_HI))
+        prev_sig = tok
     return out
+
+
+def tokenize_ts(line: str) -> list[tuple[str, str]]:
+    """Backwards-compatible alias delegating to multi-language tokenize_code()."""
+    return tokenize_code(line, lang="auto")
 
 
 class Canvas3B:
@@ -556,12 +680,14 @@ class Canvas3B:
         dim_inactive: float = 0.28,
         accent: str = GOLD,
         py_badge: str = "",
+        lang: str = "auto",
     ) -> dict[str, tuple[float, float]]:
         """Render a spotlighted code panel in world coords.
         Returns screen-space anchors for every highlighted token ('tok:<name>') and row ('row:<idx>')."""
         anchors: dict[str, tuple[float, float]] = {}
         active_rows = active_rows if active_rows is not None else set(range(len(lines)))
         token_highlights = token_highlights or []
+        eff_lang = infer_lang(filename, lines) if lang == "auto" else lang
 
         self.rrect(wx, wy, ww, wh, fill=SURFACE, outline=BORDER, alpha=0.94 * panel_alpha,
                    outline_alpha=0.85 * panel_alpha, radius=14, width=1.4)
@@ -646,7 +772,7 @@ class Canvas3B:
                     anchors[f"tok_b:{needle}"] = ((tx0 + tx1) / 2, sy_bot)
 
             # Render syntax-colored tokens
-            for tok, col in tokenize_ts(line):
+            for tok, col in tokenize_code(line, lang=eff_lang):
                 for is_a, seg in split_runs(tok):
                     f = f_mono if is_a else f_cjk
                     self.odraw.text((cx, base_y), seg, font=f, fill=rgba(col, row_a), anchor="ls")
