@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -11,7 +12,7 @@ from PIL import Image
 from visuals import render_frame
 
 HERE = Path(__file__).resolve().parent
-FFMPEG = "/opt/homebrew/bin/ffmpeg"
+FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 FPS = 60
 W, H = 1440, 810
 
@@ -79,19 +80,30 @@ def _encode_scene(scene: dict) -> tuple[int, str, int]:
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     assert proc.stdin is not None
-    # Fast path: cache unchanged frames at 60fps; smooth-motion scenes can override FULL_MOTION_KEYS.
+    # Fast path: cache unchanged frames at 60fps, keyed by exact (cue_idx, progress_px)
+    # so cue transitions & spotlight changes ALWAYS land on the exact 1/60s frame!
     full_motion = set(getattr(sys.modules.get("visuals"), "FULL_MOTION_KEYS", ()))
+    cues = scene.get("cues", [])
     last_bytes: bytes | None = None
-    last_key: int | None = None
+    last_key: tuple[int, int, int] | None = None
     for f in range(n_frames):
         t = f / FPS
         if scene["key"] in full_motion:
             proc.stdin.write(render_frame(scene, t).tobytes())
         else:
+            cue_idx = 0
+            sub_bucket = 0
+            for ci, c in enumerate(cues):
+                if t >= c["at"]:
+                    cue_idx = ci
+                    span = max(0.01, c["until"] - c["at"])
+                    # Bucket cue progress at 10 steps/sec so active_sentence flips crisply
+                    sub_bucket = int(((t - c["at"]) / span) * max(1, int(span * 10)))
             px_prog = int((t / max(0.01, scene["duration"])) * 1080)
-            if px_prog != last_key or last_bytes is None:
+            key = (cue_idx, sub_bucket, px_prog)
+            if key != last_key or last_bytes is None:
                 last_bytes = render_frame(scene, t).tobytes()
-                last_key = px_prog
+                last_key = key
             proc.stdin.write(last_bytes)
     proc.stdin.close()
     rc = proc.wait()

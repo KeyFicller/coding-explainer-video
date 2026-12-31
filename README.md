@@ -45,11 +45,8 @@ python3 -m venv /tmp/venv-video
 
 mkdir -p /tmp/my-video && cp scripts/* /tmp/my-video/
 mv /tmp/my-video/template_visuals.py /tmp/my-video/visuals.py
-# Edit script.txt & visuals.py, then:
-/tmp/venv-video/bin/python make_voice.py
-/tmp/venv-video/bin/python render_all.py --montage "My Video"
-/tmp/venv-video/bin/python render_all.py --render60 "My Video"
-zsh mux.sh out.mp4 && /tmp/venv-video/bin/python spotcheck.py out.mp4 timeline.json
+# Edit script.txt & visuals.py, then run:
+zsh build.sh "My Video" out.mp4
 ```
 
 Drop this folder into `~/.agents/skills/` (or `~/.cursor/skills/`) to use it as an Agent Skill. Full specs, cross-platform font notes, and gotchas live in [`SKILL.md`](SKILL.md).

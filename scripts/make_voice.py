@@ -4,7 +4,9 @@ import asyncio
 import difflib
 import json
 import re
+import shutil
 import subprocess
+import sys
 import wave
 from pathlib import Path
 
@@ -14,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 VOICE = "zh-CN-YunyangNeural"
 RATE = "-4%"
 PITCH = "-1Hz"
-FFMPEG = "/opt/homebrew/bin/ffmpeg"
+FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 SR = 24000
 FPS = 60
 
@@ -416,6 +418,25 @@ async def main():
             raise ValueError(f"Bad line: {line}")
         key, title, tag, narration = parts
         scenes.append((key.strip(), title.strip(), tag.strip(), narration.strip()))
+
+    # Pre-flight lint: catch stray markdown ** or accidental '^' splits before hitting TTS
+    lint_errors = []
+    for key, title, tag, narration in scenes:
+        if "**" in narration:
+            lint_errors.append(f"[{key}] contains raw markdown '**' — remove before rendering")
+        cues = split_cues(narration)
+        if not cues:
+            lint_errors.append(f"[{key}] has no narration cues")
+        for ci, (txt, _) in enumerate(cues):
+            if len(txt.strip()) < 6:
+                lint_errors.append(f"[{key}] cue {ci} suspiciously short ({txt!r}) — accidental '^' split?")
+    if "--check-script" in sys.argv:
+        for e in lint_errors:
+            print("LINT:", e)
+        sys.exit(1 if lint_errors else 0)
+    if lint_errors:
+        for e in lint_errors:
+            print("WARN:", e)
 
     # Synthesize each cue individually for rock-solid zero-drift alignment
     tasks = []

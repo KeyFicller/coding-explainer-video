@@ -3,8 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 OUT_MP4="${1:-output.mp4}"
-FFMPEG=/opt/homebrew/bin/ffmpeg
-FFPROBE=/opt/homebrew/bin/ffprobe
+FFMPEG="$(command -v ffmpeg || echo /opt/homebrew/bin/ffmpeg)"
+FFPROBE="$(command -v ffprobe || echo /opt/homebrew/bin/ffprobe)"
 
 python3 - <<'PY'
 import json

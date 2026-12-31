@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import glob
 import math
+import os
 import re
 from dataclasses import dataclass
 from typing import Callable
@@ -25,9 +27,32 @@ TEXT_HI = "#E6EDF3"
 TEXT_MID = "#9AA8B8"
 TEXT_DIM = "#4D5B6E"
 
-FONT_MONO_PATH = "/System/Library/Fonts/Supplemental/PTMono.ttc"
-FONT_CODE_PATH = "/System/Library/Fonts/Supplemental/Comic Sans MS Bold.ttf"
-FONT_CJK_PATH = "/System/Library/AssetsV2/com_apple_MobileAsset_Font8/86ba2c91f017a3749571a82f2c6d890ac7ffb2fb.asset/AssetData/PingFang.ttc"
+def _find_first(candidates: list[str]) -> str:
+    for p in candidates:
+        if p and os.path.exists(p):
+            return p
+    return candidates[0] if candidates else ""
+
+
+_MAC_PINGFANG = sorted(glob.glob("/System/Library/AssetsV2/**/PingFang.ttc", recursive=True))
+FONT_MONO_PATH = _find_first([
+    "/System/Library/Fonts/Supplemental/PTMono.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+    "C:/Windows/Fonts/consolab.ttf",
+])
+FONT_CODE_PATH = _find_first([
+    "/System/Library/Fonts/Supplemental/Comic Sans MS Bold.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+    "C:/Windows/Fonts/comicbd.ttf",
+])
+FONT_CJK_PATH = _find_first([
+    *_MAC_PINGFANG,
+    "/System/Library/Fonts/PingFang.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
+    "C:/Windows/Fonts/msyhbd.ttc",
+])
+_IS_PINGFANG = "PingFang.ttc" in FONT_CJK_PATH
 
 _FONT_CACHE: dict[tuple[str, int, int], ImageFont.FreeTypeFont] = {}
 
@@ -35,14 +60,17 @@ _FONT_CACHE: dict[tuple[str, int, int], ImageFont.FreeTypeFont] = {}
 def get_font(kind: str, size: int) -> ImageFont.FreeTypeFont:
     size = max(8, int(round(size)))
     if kind in ("mono", "code", "ascii"):
-        # User preference: ALL English/ASCII text uses Comic Sans MS Bold
+        # ALL English/ASCII text uses Comic Sans MS Bold (arrows → ← stay in CJK font)
         path, idx = FONT_CODE_PATH, 0
-    elif kind == "cjk_bold":
-        path, idx = FONT_CJK_PATH, 11  # PingFang Semibold/Bold
-    elif kind == "cjk_med":
-        path, idx = FONT_CJK_PATH, 7   # PingFang Medium
+    elif _IS_PINGFANG:
+        if kind == "cjk_bold":
+            path, idx = FONT_CJK_PATH, 11  # PingFang Semibold/Bold
+        elif kind == "cjk_med":
+            path, idx = FONT_CJK_PATH, 7   # PingFang Medium
+        else:
+            path, idx = FONT_CJK_PATH, 3   # PingFang Regular
     else:
-        path, idx = FONT_CJK_PATH, 3   # PingFang Regular
+        path, idx = FONT_CJK_PATH, 0
     key = (path, idx, size)
     if key not in _FONT_CACHE:
         _FONT_CACHE[key] = ImageFont.truetype(path, size, index=idx)
@@ -108,15 +136,33 @@ def interp_camera(keyframes: list[tuple[float, float, float, float]], t: float) 
     return Camera(720.0, 385.0, 1.0)
 
 
+# Symbols verified present in BOTH Comic Sans MS Bold & PingFang (arrows → ← stay in CJK font!)
+_ASCII_SYMBOL_CHARS = set("·×²–—≠≤≥•−±≈∞")
+# Glyphs missing from both Comic Sans MS Bold and PingFang — rewrite cleanly to prevent tofu boxes
+_SAFE_GLYPH_MAP = str.maketrans({
+    "↔": "<->",
+    "⇒": "=>",
+    "␣": "_",
+})
+
+
+def _sanitize_text(s: str) -> str:
+    return s.translate(_SAFE_GLYPH_MAP).replace("\n", " ")
+
+
+def _use_ascii_font(ch: str) -> bool:
+    return ord(ch) < 128 or ch in _ASCII_SYMBOL_CHARS
+
+
 def split_runs(s: str) -> list[tuple[bool, str]]:
-    """Split text into (is_ascii, segment) runs for clean baseline-aligned mixing."""
+    """Split text into (use_ascii_font, segment) runs for clean baseline-aligned mixing."""
     if not s:
         return []
     runs: list[tuple[bool, str]] = []
-    cur_ascii = ord(s[0]) < 128
+    cur_ascii = _use_ascii_font(s[0])
     buf = [s[0]]
     for ch in s[1:]:
-        is_a = ord(ch) < 128
+        is_a = _use_ascii_font(ch)
         if is_a == cur_ascii:
             buf.append(ch)
         else:
@@ -128,6 +174,7 @@ def split_runs(s: str) -> list[tuple[bool, str]]:
 
 
 def measure_mixed(s: str, size: int, ascii_kind: str = "mono", cjk_kind: str = "cjk_med") -> float:
+    s = _sanitize_text(s)
     fa = get_font(ascii_kind, size)
     fc = get_font(cjk_kind, size)
     total = 0.0
@@ -148,7 +195,7 @@ def draw_mixed(
     anchor_y: str = "ls",
 ) -> float:
     """Draw single-line mixed ASCII + CJK text baseline-aligned. Never pass \\n."""
-    s = s.replace("\n", " ")
+    s = _sanitize_text(s)
     fa = get_font(ascii_kind, size)
     fc = get_font(cjk_kind, size)
     cx = x

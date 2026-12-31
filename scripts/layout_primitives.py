@@ -183,9 +183,10 @@ def draw_swimlanes(
     draw_hero_frame(c, status)
     w = x1 - x0
     to_x = lambda v: x0 + (v / max(1e-6, t_max)) * w
-    lane_h = min(46, 148 / max(1, len(lanes)))
+    lane_gap = 6 if len(lanes) >= 5 else 10
+    lane_h = min(46, (166 - max(0, len(lanes) - 1) * lane_gap) / max(1, len(lanes)))
     for i, (label, s, e, col, badge) in enumerate(lanes):
-        ly = y0 + i * (lane_h + 10)
+        ly = y0 + i * (lane_h + lane_gap)
         lw_lbl = measure_mixed(label, 12, "mono", "cjk_med")
         c.text(x0 - lw_lbl - 18, ly + lane_h * 0.65, label, size=12.5, color=col, center=False)
         sx = to_x(s)
@@ -197,9 +198,11 @@ def draw_swimlanes(
                 c.pill(min(x1 - 70, bar_end + 10), ly + 8, badge, color=col, size=10.5)
     if cut_at is not None:
         cx = to_x(cut_at)
-        c.line(cx, y0 - 8, cx, y0 + len(lanes) * (lane_h + 10), color=CORAL, width=2.4)
+        bot_y = y0 + len(lanes) * (lane_h + lane_gap)
+        c.line(cx, y0 - 4, cx, bot_y, color=CORAL, width=2.4)
         if cut_label:
-            c.pill(cx, y0 - 30, cut_label, color=CORAL, size=10.5, center=True)
+            # Place cut label cleanly near bottom right of bar line so it never collides with hero status text
+            c.pill(cx, bot_y - 26, cut_label, color=CORAL, size=10.5, center=True)
     if playhead is not None:
         px = to_x(playhead)
         c.line(px, y0 - 8, px, y0 + len(lanes) * (lane_h + 10), color=GOLD, alpha=0.72, width=1.6)
