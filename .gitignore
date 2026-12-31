@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated video build artifacts
+segments/
+tts_cache/
+*.mp4
+*.wav
+*.mp3
+*.ffmeta
+concat.txt
+video_only.mp4
+timeline.json
+qa-*.jpg
+_spot_tmp.png
+
+# OS
+.DS_Store
+Thumbs.db

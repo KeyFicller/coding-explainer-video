@@ -1,0 +1,123 @@
+---
+name: coding-explainer-video
+description: Produce crisp 60 fps zero-jitter educational technical videos combining 3Blue1Brown-style mechanism visualizations, Zachary Huang-inspired spotlighting and flow, Comic Sans MS Bold English typography, verified code walkthroughs or comparisons, word-aligned edge-tts narration, interactive pause beats, chapter bookmarks, and pre/post-encode FFmpeg verification. Use when making coding, architecture, systems, GPU/graphics, source-code, book-reading, or algorithm explainer videos.
+---
+
+# Coding Explainer Video (General-Purpose · 60 fps · Zero-Jitter)
+
+A reusable toolkit for turning **any technical topic** — open-source repos, tech stacks, systems internals, GPU/graphics pipelines, classic technical books, language comparisons, or algorithms — into sharp `1440×810` **`60 fps`** H.264 + AAC (`-16 LUFS`) explainer videos.
+
+## Core Design Principles
+
+1. **Visual Intuition First (3Blue1Brown)**: Every concept gets a live mechanism visual (architecture graph, dual peeling planes, 1D buffer/strip, 2D matrix/grid, concurrency swimlane, or terminal trace) — never fill the screen with repeating text summary cards.
+2. **Focus Flow & Restraint (Zachary Huang)**: Obsidian background (`#090C12`), restrained semantic palette (`CYAN #58C4DD` = data/types, `GOLD #F4C95D` = cursor/control, `CORAL #FC6255` = error/block/cancel, `MINT #65DBBB` = ok/verified, `PURPLE #C792EA` = keywords), strong spotlight dimming for inactive lines/nodes, glowing outer focus frames, and Bézier signal arcs linking code tokens directly to diagram nodes.
+3. **Code Grounded & Zero-Drift Lines**: All code shown on screen is **compiled and run locally first**; displayed stdout/metrics are captured verbatim. Use `@mark:name` anchors in code panels and write narration strictly *after* finalizing displayed lines so line highlights and spoken references never drift.
+4. **Zero Text Jitter**: Lock the reading camera to `Camera(720, 385, 1.0)` and pixel-snap coordinates with `round()`. Never scale fonts frame-by-frame during reading beats.
+5. **Typography**: **All English / ASCII text uses `Comic Sans MS Bold`** (`Comic Sans MS Bold.ttf`); CJK uses `PingFang.ttc`, baseline-aligned (`anchor="ls"`) run-by-run to avoid tofu blocks.
+   - *Linux fallback*: `DejaVuSansMono-Bold.ttf` + `NotoSansCJK-Bold.ttc`.
+   - *Windows fallback*: `comicbd.ttf` + `msyhbd.ttc`.
+6. **Calm, Unhurried Pacing**: State context/question before the trick, leave breathing room between cues (`0.75s`) and sections (`2.10s`), spotlight one column at a time when comparing code, and let complex divergences expand naturally (never rush or repeat basics covered earlier).
+
+## Locked Output Specs
+
+| Setting | Value |
+| --- | --- |
+| Video | `1440×810` (16:9), `60 fps`, `libx264`, `yuv420p`, `bt709`, CRF 18 |
+| Audio | `edge-tts` (`zh-CN-YunyangNeural`, `RATE="-4%"`, `PITCH="-1Hz"`), `WordBoundary` alignment (`make_voice.py`) |
+| Mux | `loudnorm=I=-16:LRA=8:TP=-2`, AAC `48 kHz` `144 kbps`, `-movflags +faststart`, embedded chapter bookmarks |
+
+## Environment
+
+```bash
+python3 -m venv /tmp/venv-video
+/tmp/venv-video/bin/pip install -q -i https://pypi.org/simple pillow edge-tts numpy
+```
+
+Requires `/opt/homebrew/bin/ffmpeg` and `/opt/homebrew/bin/ffprobe`.
+
+## Bundled Toolkit (`scripts/`)
+
+Copy into a fresh episode directory (e.g. `/tmp/<episode>/`), then customize `script.txt` and `visuals.py`:
+
+| Script | Role |
+| --- | --- |
+| `scripts/z3b_engine.py` | Rendering core: `Canvas3B`, `Comic Sans MS Bold` + `PingFang` mixed typography, `@mark:` anchor parser, auto-fitting spotlighted `code_panel` (returns screen-space token anchors), `signal_arc_world`/`screen`, `pill`, `chrome` HUD, balanced subtitle wrapper |
+| `scripts/layout_primitives.py` | Domain-agnostic visual blocks: `draw_intro_card`, `draw_hero_frame`, `draw_node_flow`, `draw_cell_strip`, `draw_grid`, `draw_swimlanes`, `draw_columns` (1–3 columns, any languages), `draw_terminal` |
+| `scripts/template_visuals.py` | Minimal starter `visuals.py` showing how to compose the primitives (copy to `visuals.py`) |
+| `scripts/make_voice.py` | Cue-by-cue `edge-tts` synthesis with retries (`sem=2`), spoken-only `PRONUNCIATIONS` map, `WordBoundary` timestamps, optional `~` thinking pauses (`5.6s` quiz / `4.0s` reflection), exact `60 fps` PCM alignment (`400` samples/frame @ `24 kHz`) |
+| `scripts/render_all.py` | Generates `qa-montage.jpg`, `qa-keyframes.jpg`, `chapters.ffmeta`, and parallel H.264 segment encoding (`--montage` \| `--render60 [title]`) |
+| `scripts/mux.sh [output.mp4]` | Concatenates segments (`video_track_timescale 60000`), loudnorms audio, embeds chapter metadata, prints `ffprobe` summary |
+| `scripts/spotcheck.py <out.mp4>` | Post-mux audit: extracts 6 real timestamped frames from the final encoded MP4 into `qa-encoded.jpg` |
+
+## Supported Video Formats & Composable Archetypes
+
+Match the structure to the subject (don't lock into one rigid layout):
+- **Open-source codebase walkthrough**: Follow Git commit order or a real request lifecycle across modules.
+- **Tech-stack practical guide**: One chapter per core layer + one integrated end-to-end capstone episode.
+- **Technical book reading**: Align to original chapters/`§` sections around one runnable thread.
+- **Algorithm / language comparison**: Problem/context card → mechanism animation → side-by-side veteran implementations spotlighted one column at a time.
+
+Scene-level building blocks (mix freely):
+1. **Context / Question Card** (`draw_intro_card`) — state goal, bug, constraint, or input→output before the trick.
+2. **System / Architecture Map** (`draw_node_flow`) — connect components with dimming and pulsing Bézier arcs.
+3. **Mechanism Visual + Code** (`draw_cell_strip`, `draw_grid`, `draw_swimlanes`, or custom `Canvas3B` + `draw_columns`) — fire `signal_arc_screen()` from token anchors into diagram nodes.
+4. **1–3 Column Comparison** (`draw_columns`) — works for any pair/trio (C++/Py/TS, GLSL/CUDA, before/after, sync/async). Use `focus_idx` to spotlight one column at a time.
+5. **Interactive Pause Beats (`~` in `script.txt`)** — optional quiz or reflection pause (`5.6s` / `4.0s`) with a visual countdown bar before revealing the answer.
+6. **Verified Output / Recap** (`draw_terminal`) — real captured stdout/errors linked back to upstream code.
+
+## Narration & Word-Level Sync (`script.txt`)
+
+Format: `scene_key|Display Title|Corner Tag|Narration`
+- `^` splits cues (stages `k = 0, 1, 2, ...` inside a scene).
+- `~` inserts a thinking pause (`5.6s` if `"quiz"` in key, else `4.0s`).
+- For sub-cue line jumps, inspect `words` offsets inside `timeline.json` (`word["at"] - cue["at"]`) so highlights jump on the exact millisecond a line or identifier is spoken.
+- Put spoken-only expansions (e.g. `API -> A P I`, `tsc -> T S C`) in `PRONUNCIATIONS` in `make_voice.py`; subtitles keep exact technical spelling.
+
+## Production & Verification Workflow
+
+```text
+- [ ] Step 1: Read source / gather facts; write & execute local verification code
+- [ ] Step 2: Copy scripts/ into /tmp/<episode>/ (rename template_visuals.py -> visuals.py)
+- [ ] Step 3: Finalize code panels (@mark: anchors) FIRST, then write script.txt & visuals.py
+- [ ] Step 4: Extend PRONUNCIATIONS; run make_voice.py & render_all.py --montage
+- [ ] Step 5: Visually inspect qa-keyframes.jpg & qa-montage.jpg + run zero-jitter diff check
+- [ ] Step 6: Run render_all.py --render60, mux.sh, spotcheck.py (inspect qa-encoded.jpg), ffprobe & full decode check
+```
+
+```bash
+/tmp/venv-video/bin/python make_voice.py
+/tmp/venv-video/bin/python render_all.py --montage "Episode Title"
+/tmp/venv-video/bin/python render_all.py --render60 "Episode Title"
+zsh mux.sh episode.mp4
+/tmp/venv-video/bin/python spotcheck.py episode.mp4 timeline.json
+/opt/homebrew/bin/ffmpeg -v error -xerror -i episode.mp4 -map 0:v:0 -map 0:a:0 -f null -
+```
+
+### Mandatory Pre-Encode & Post-Encode QA
+1. **Inspect `qa-keyframes.jpg` & `qa-montage.jpg`** before encoding: verify cue counts match visual beats, spoken line/column matches highlight, zero overlaps, zero clipped code, zero stray markdown `**`.
+2. **Verify zero static-text jitter** between consecutive `60 fps` frames:
+
+```bash
+/tmp/venv-video/bin/python -c '
+import json, sys, numpy as np
+sys.path.insert(0, ".")
+from visuals import render_frame
+tl = json.loads(open("timeline.json").read())
+for s in tl["scenes"]:
+    a, b = np.asarray(render_frame(s, 5.0)), np.asarray(render_frame(s, 5.0 + 1/60))
+    hdr = int(np.abs(a[10:80, 40:900].astype(int) - b[10:80, 40:900].astype(int)).max())
+    sub = int(np.abs(a[730:800, 100:1340].astype(int) - b[730:800, 100:1340].astype(int)).max())
+    print(s["key"], f"hdr={hdr} sub={sub}")
+'
+```
+Expect `hdr=0 sub=0`.
+3. **Inspect `qa-encoded.jpg`** from `spotcheck.py` after muxing, confirm `ffprobe` shows `1440×810`, `60/1`, matching A/V durations and chapters, and confirm full `-v error -xerror` decode returns `0` errors.
+
+## Critical Pitfalls to Avoid
+- **Never put literal `^` in `script.txt` narration** (e.g. `x ^= y`, `O(n^2)`): `^` splits cues! Write prose or superscript `²`.
+- **Never leave markdown `**`** in `script.txt` (renders literally in subtitles).
+- **Never pass `\n` to `draw_mixed()`** — split multi-line strings explicitly.
+- **Avoid frame-by-frame font zooming** over text — causes FreeType shimmer. Keep text pixel-locked; animate highlights, pulses, arcs, pointers, and playheads.
+- **Right-to-left Bézier arcs (`dx < 0`)**: negative `bend` curves downward underneath nodes.
+- **Continuous-motion scenes**: list their keys in `FULL_MOTION_KEYS` in `visuals.py` so `render_all.py` renders every 60 fps frame without progress-pixel caching.
+- **macOS `/tmp` cleanup**: rebuild `/tmp/venv-video` if `PIL` or `edge_tts` goes missing.
