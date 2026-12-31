@@ -125,14 +125,20 @@ def draw_cell_strip(
         if show_indices:
             c.text(cx + cw / 2, y + ch + 18, str(i), size=10.5, color=TEXT_DIM, center=True)
     for idx_f, (lbl, col) in (pointers_top or {}).items():
-        px = round(x0 + idx_f * (cw + gap) + cw / 2)
-        c.odraw.polygon([(px, y - 4), (px - 7, y - 14), (px + 7, y - 14)], fill=rgba(col, 0.96))
-        c.pill(px, y - 44, lbl, color=col, size=11, center=True)
+        wx = x0 + idx_f * (cw + gap) + cw / 2
+        p1 = c.cam.to_screen(wx, y - 4)
+        p2 = c.cam.to_screen(wx - 7, y - 14)
+        p3 = c.cam.to_screen(wx + 7, y - 14)
+        c.odraw.polygon([p1, p2, p3], fill=rgba(col, 0.96))
+        c.pill(wx, y - 48, lbl, color=col, size=11, center=True)
     for idx_f, (lbl, col) in (pointers_bot or {}).items():
-        px = round(x0 + idx_f * (cw + gap) + cw / 2)
-        by = y + ch + 28
-        c.odraw.polygon([(px, by), (px - 7, by + 10), (px + 7, by + 10)], fill=rgba(col, 0.96))
-        c.pill(px, by + 14, lbl, color=col, size=11, center=True)
+        wx = x0 + idx_f * (cw + gap) + cw / 2
+        by = y + ch + 12
+        p1 = c.cam.to_screen(wx, by)
+        p2 = c.cam.to_screen(wx - 7, by + 10)
+        p3 = c.cam.to_screen(wx + 7, by + 10)
+        c.odraw.polygon([p1, p2, p3], fill=rgba(col, 0.96))
+        c.pill(wx, by + 15, lbl, color=col, size=11, center=True)
 
 
 def draw_grid(
