@@ -4,7 +4,7 @@
 
 **An Agent Skill that turns code, architectures, and technical ideas into `60 fps` zero-jitter explainer videos.**
 
-[![60 fps](https://img.shields.io/badge/60_fps-1440×810-58C4DD?style=flat-square)](assets/demo.gif)
+[![60 fps](https://img.shields.io/badge/60_fps-1920×1080_1080p-58C4DD?style=flat-square)](assets/demo.gif)
 [![Comic Sans](https://img.shields.io/badge/font-Comic_Sans_MS_Bold-65DBBB?style=flat-square)](scripts/z3b_engine.py)
 [![Audio](https://img.shields.io/badge/edge--tts--16_LUFS-C792EA?style=flat-square)](scripts/make_voice.py)
 [![MIT](https://img.shields.io/badge/license-MIT-F4C95D?style=flat-square)](LICENSE)
@@ -15,7 +15,7 @@
 
 ## What It Does
 
-Give your AI agent a codebase, concept, book chapter, or comparison — it writes & runs real code first, synthesizes calm narration, renders `1440×810` **`60 fps`** visuals with **zero text jitter** (`diff = 0`), muxes chapters + `-16 LUFS` audio, and verifies the final MP4.
+Give your AI agent a codebase, concept, book chapter, or comparison — it writes & runs real code first, synthesizes calm narration, renders native `1920×1080` (or `CEV_RES=1440p`) **`60 fps`** visuals with **zero text jitter** (`diff = 0`), muxes chapters + `-16 LUFS` audio, and verifies the final MP4.
 
 - **3Blue1Brown-style intuition** — live mechanism visuals instead of repeating text slides
 - **Zachary Huang-inspired focus** — obsidian canvas, spotlight dimming, glowing Bézier signal arcs

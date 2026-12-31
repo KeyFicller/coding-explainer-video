@@ -22,7 +22,7 @@ A reusable toolkit for turning **any technical topic** — open-source repos, te
 
 | Setting | Value |
 | --- | --- |
-| Video | `1440×810` (16:9), `60 fps`, `libx264`, `yuv420p`, `bt709`, CRF 18 |
+| **1** | `1920×1080` | `CEV_RES=1080p` (default), `1440p` (2K), or `810p` |
 | Audio | `edge-tts` (`zh-CN-YunyangNeural`, `RATE="-4%"`, `PITCH="-1Hz"`), `WordBoundary` alignment (`make_voice.py`) |
 | Mux | `loudnorm=I=-16:LRA=8:TP=-2`, AAC `48 kHz` `144 kbps`, `-movflags +faststart`, embedded chapter bookmarks |
 
@@ -47,7 +47,7 @@ Copy into a fresh episode directory (e.g. `/tmp/<episode>/`), then customize `sc
 | `scripts/make_voice.py` | Cue-by-cue `edge-tts` synthesis with retries (`sem=2`), spoken-only `PRONUNCIATIONS` map, `WordBoundary` timestamps, optional `~` thinking pauses (`5.6s` quiz / `4.0s` reflection), exact `60 fps` PCM alignment (`400` samples/frame @ `24 kHz`) |
 | `scripts/render_all.py` | Generates `qa-montage.jpg`, `qa-keyframes.jpg`, `chapters.ffmeta`, and parallel H.264 segment encoding (`--montage` \| `--render60 [title]`) |
 | `scripts/mux.sh [output.mp4]` | Concatenates segments (`video_track_timescale 60000`), loudnorms audio, embeds chapter metadata, prints `ffprobe` summary |
-| `scripts/verify_frames.py` | Automated pre-encode QA: validates cue bounds, flags stray `**` / short `^` split debris, checks `(1440, 810)` render & `hdr=0 sub=0` zero-jitter |
+| `scripts/verify_frames.py` | Automated pre-encode QA: validates cue bounds, flags stray `**` / short `^` split debris, checks native `(W, H)` render & `hdr=0 sub=0` zero-jitter |
 | `scripts/spotcheck.py <out.mp4>` | Post-mux audit: extracts 6 real timestamped frames from the final encoded MP4 into `qa-encoded.jpg` |
 | `scripts/build.sh <title> [out.mp4] [--qa-only]` | One-command pipeline runner: voice → `verify_frames.py` → montage → 60 fps encode → mux → `spotcheck.py` → full `-xerror` decode |
 
@@ -73,7 +73,7 @@ Format: `scene_key|Display Title|Corner Tag|Narration`
 - `^` splits cues (stages `k = 0, 1, 2, ...` inside a scene).
 - `~` inserts a thinking pause (`5.6s` if `"quiz"` in key, else `4.0s`).
 - For sub-cue line jumps, inspect `words` offsets inside `timeline.json` (`word["at"] - cue["at"]`) so highlights jump on the exact millisecond a line or identifier is spoken.
-- Put spoken-only expansions (e.g. `API -> A P I`, `tsc -> T S C`) in `PRONUNCIATIONS` in `make_voice.py`; subtitles keep exact technical spelling.
+- Put episode-specific spoken overrides in an optional `./pronunciations.json` (`{"term": "spoken"}`) in your working folder — keep `scripts/make_voice.py` generic with only universal acronyms. Configure voice/pace via `CEV_VOICE`, `CEV_RATE`, `CEV_PITCH`, and `CEV_FPS`.
 
 ## Production & Verification Workflow
 

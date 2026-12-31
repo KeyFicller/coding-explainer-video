@@ -9,7 +9,16 @@ from typing import Callable
 
 from PIL import Image, ImageDraw, ImageFont
 
-W, H = 1440, 810
+# Logical design canvas is always 1440×810 (16:9); output rasterizes natively at 1080p by default!
+# Override via env: CEV_RES=810p | 1080p | 1440p
+LW, LH = 1440, 810
+_RES_PRESETS = {
+    "810p":  (1440, 810),
+    "1080p": (1920, 1080),
+    "1440p": (2560, 1440),
+}
+W, H = _RES_PRESETS.get(os.environ.get("CEV_RES", "1080p").lower(), (1920, 1080))
+SCALE = W / LW
 
 # Restrained 3B1B + Zachary Huang obsidian palette
 BG = "#090C12"
@@ -114,11 +123,11 @@ def clamp01(t: float) -> float:
 
 @dataclass
 class Camera:
-    cx: float = 720.0
-    cy: float = 385.0
-    zoom: float = 1.0
-    sx_center: float = 720.0
-    sy_center: float = 385.0
+    cx: float = LW / 2
+    cy: float = LH / 2
+    zoom: float = SCALE
+    sx_center: float = W / 2
+    sy_center: float = H / 2
 
     def to_screen(self, wx: float, wy: float) -> tuple[float, float]:
         # Pixel-snap coordinates so text & thin lines stay razor sharp with zero sub-pixel shimmer
@@ -132,8 +141,8 @@ class Camera:
 
 
 def interp_camera(keyframes: list[tuple[float, float, float, float]], t: float) -> Camera:
-    """Lock camera to rock-solid pixel-aligned (720, 385, 1.0) so fonts NEVER wobble or jitter!"""
-    return Camera(720.0, 385.0, 1.0)
+    """Lock camera to rock-solid pixel-aligned native output scale so fonts NEVER wobble or jitter!"""
+    return Camera()
 
 
 # Symbols verified present in BOTH Comic Sans MS Bold & PingFang (arrows → ← stay in CJK font!)
@@ -238,11 +247,16 @@ TS_KEYWORDS = {
     "dataclass", "lambda", "with", "yield",
 }
 TS_TYPES = {
-    "string", "number", "boolean", "object", "Brand", "ToolId", "TraceId",
-    "ToolError", "Result", "FieldKind", "FieldSpec", "InferArgs", "ToolDef",
-    "ToolName", "Record", "Promise", "AbortSignal", "AbortController",
-    "AsyncGenerator", "ReadonlyArray", "Set", "Array", "Error", "NewType",
-    "Literal", "ValidationErr", "TimeoutErr", "CancelErr", "str", "int",
+    # TypeScript / JS built-ins
+    "string", "number", "boolean", "object", "bigint", "symbol",
+    "Record", "Partial", "Readonly", "Promise", "AbortSignal", "AbortController",
+    "AsyncGenerator", "ReadonlyArray", "Set", "Map", "Array", "Error",
+    "Uint8Array", "Int32Array", "Float32Array", "Buffer", "BigInt",
+    # Python built-ins
+    "str", "int", "float", "bool", "list", "dict", "tuple", "set", "bytes", "Optional", "Literal",
+    # C++ standard types
+    "size_t", "uint8_t", "uint32_t", "uint64_t", "int32_t", "int64_t",
+    "vector", "array", "string_view", "optional", "variant", "pair", "queue", "stack", "deque",
 }
 
 TOKEN_RE = re.compile(
@@ -654,60 +668,65 @@ class Canvas3B:
         progress: float,
         py_note: str = "",
     ) -> Image.Image:
-        """Composite world layer + crisp fixed HUD (minimal top bar + short clean subtitle)."""
+        """Composite world layer + crisp native-resolution HUD (minimal top bar + clean subtitle)."""
         comp = Image.alpha_composite(self.img, self.overlay)
         hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(hud)
+        sc = lambda v: int(round(v * SCALE))
 
         # Soft top & bottom gradient scrims so panning world never fights HUD
-        for y in range(0, 86):
-            a = int(205 * (1.0 - y / 86.0) ** 1.4)
+        top_h = sc(86)
+        for y in range(0, top_h):
+            a = int(205 * (1.0 - y / top_h) ** 1.4)
             d.line([(0, y), (W, y)], fill=(9, 12, 18, a))
-        for y in range(H - 116, H):
-            t = (y - (H - 116)) / 116.0
+        bot_h = sc(116)
+        for y in range(H - bot_h, H):
+            t = (y - (H - bot_h)) / bot_h
             a = int(232 * (t ** 1.15))
             d.line([(0, y), (W, y)], fill=(9, 12, 18, a))
 
         # Minimal top HUD
-        draw_mixed(d, 44, 40, f"{series}  /  {chapter_idx:02d}", 14, rgba(CYAN, 0.9), "mono", "cjk_bold")
-        tw = measure_mixed(title, 22, "mono", "cjk_bold")
-        t_sz = 22 if tw <= 840 else fit_mixed_size(title, 840, 22, 15, "mono", "cjk_bold")
-        draw_mixed(d, 44, 70, title, t_sz, rgba(TEXT_HI, 0.98), "mono", "cjk_bold")
+        draw_mixed(d, sc(44), sc(40), f"{series}  /  {chapter_idx:02d}", sc(14), rgba(CYAN, 0.9), "mono", "cjk_bold")
+        tw = measure_mixed(title, sc(22), "mono", "cjk_bold")
+        t_sz = sc(22) if tw <= sc(840) else fit_mixed_size(title, sc(840), sc(22), sc(15), "mono", "cjk_bold")
+        draw_mixed(d, sc(44), sc(70), title, t_sz, rgba(TEXT_HI, 0.98), "mono", "cjk_bold")
 
         # Top-right tag pill
-        tag_w = measure_mixed(tag, 13, "mono", "cjk_bold") + 28
-        d.rounded_rectangle([W - 44 - tag_w, 22, W - 44, 49], radius=13,
-                            fill=rgba(GOLD, 0.12), outline=rgba(GOLD, 0.65), width=1)
-        draw_mixed_centered(d, W - 44 - tag_w / 2, 41, tag, 13, rgba(GOLD, 0.98), "mono", "cjk_bold")
+        tag_sz = sc(13)
+        tag_w = measure_mixed(tag, tag_sz, "mono", "cjk_bold") + sc(28)
+        d.rounded_rectangle([W - sc(44) - tag_w, sc(22), W - sc(44), sc(49)], radius=sc(13),
+                            fill=rgba(GOLD, 0.12), outline=rgba(GOLD, 0.65), width=max(1, sc(1.2)))
+        draw_mixed_centered(d, W - sc(44) - tag_w / 2, sc(41), tag, tag_sz, rgba(GOLD, 0.98), "mono", "cjk_bold")
 
         # Tiny chapter dots
-        dot_y = 66
-        dot_step = 14
-        sx_dots = W - 44 - (total_chapters - 1) * dot_step
+        dot_y = sc(66)
+        dot_step = sc(14)
+        sx_dots = W - sc(44) - (total_chapters - 1) * dot_step
         for i in range(total_chapters):
             dx = sx_dots + i * dot_step
-            r = 4.0 if i == chapter_idx else 2.6
+            r = sc(4.0) if i == chapter_idx else sc(2.6)
             col = GOLD if i == chapter_idx else (CYAN if i < chapter_idx else TEXT_DIM)
             a = 1.0 if i == chapter_idx else (0.7 if i < chapter_idx else 0.45)
             d.ellipse([dx - r, dot_y - r, dx + r, dot_y + r], fill=rgba(col, a))
 
         # Subtle micro note (e.g. Python/C++ counterpart) right above subtitle
         if py_note:
-            nsz = fit_mixed_size(py_note, 1180, 14, 11, "mono", "cjk_med")
-            draw_mixed_centered(d, W / 2, 708, py_note, nsz, rgba(CYAN, 0.85), "mono", "cjk_med")
+            nsz = fit_mixed_size(py_note, sc(1180), sc(14), sc(11), "mono", "cjk_med")
+            draw_mixed_centered(d, W / 2, sc(708), py_note, nsz, rgba(CYAN, 0.85), "mono", "cjk_med")
 
         # Thin progress bar
-        bx0, bx1, by = 180, W - 180, 720
-        d.line([(bx0, by), (bx1, by)], fill=rgba(BORDER, 0.65), width=2)
-        d.line([(bx0, by), (bx0 + (bx1 - bx0) * clamp01(progress), by)], fill=rgba(GOLD, 0.9), width=2)
+        bx0, bx1, by = sc(180), W - sc(180), sc(720)
+        bar_w = max(2, sc(2))
+        d.line([(bx0, by), (bx1, by)], fill=rgba(BORDER, 0.65), width=bar_w)
+        d.line([(bx0, by), (bx0 + (bx1 - bx0) * clamp01(progress), by)], fill=rgba(GOLD, 0.9), width=bar_w)
 
         # Balanced short subtitle (max 2 lines)
-        sub_lines = wrap_subtitle(subtitle, 1180, 24)
+        sub_lines = wrap_subtitle(subtitle, sc(1180), sc(24))
         if len(sub_lines) == 1:
-            draw_mixed_centered(d, W / 2, 768, sub_lines[0], 24, rgba(TEXT_HI, 0.97), "mono", "cjk_med")
+            draw_mixed_centered(d, W / 2, sc(768), sub_lines[0], sc(24), rgba(TEXT_HI, 0.97), "mono", "cjk_med")
         elif len(sub_lines) >= 2:
-            draw_mixed_centered(d, W / 2, 754, sub_lines[0], 23, rgba(TEXT_HI, 0.97), "mono", "cjk_med")
-            draw_mixed_centered(d, W / 2, 786, sub_lines[1], 23, rgba(TEXT_HI, 0.97), "mono", "cjk_med")
+            draw_mixed_centered(d, W / 2, sc(754), sub_lines[0], sc(23), rgba(TEXT_HI, 0.97), "mono", "cjk_med")
+            draw_mixed_centered(d, W / 2, sc(786), sub_lines[1], sc(23), rgba(TEXT_HI, 0.97), "mono", "cjk_med")
 
         return Image.alpha_composite(comp, hud).convert("RGB")
 

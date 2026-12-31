@@ -10,11 +10,11 @@ from pathlib import Path
 from PIL import Image
 
 from visuals import render_frame
+from z3b_engine import H, W
 
 HERE = Path(__file__).resolve().parent
 FFMPEG = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 FPS = 60
-W, H = 1440, 810
 
 
 def write_chapters(tl: dict, title: str = "Coding Explainer Video") -> None:
@@ -73,7 +73,7 @@ def _encode_scene(scene: dict) -> tuple[int, str, int]:
         "-f", "rawvideo", "-pix_fmt", "rgb24",
         "-s", f"{W}x{H}", "-r", str(FPS),
         "-i", "-",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "17",
         "-pix_fmt", "yuv420p", "-colorspace", "bt709",
         "-movflags", "+faststart",
         str(out),

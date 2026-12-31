@@ -10,8 +10,9 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from visuals import render_frame  # noqa: E402
+from z3b_engine import H, W, SCALE  # noqa: E402
 
-EXPECTED_SIZE = (1440, 810)
+EXPECTED_SIZE = (W, H)
 
 
 def main() -> None:
@@ -53,10 +54,11 @@ def main() -> None:
                 errors.append(f"[{key}] unexpected frame size {im.size}, expected {EXPECTED_SIZE}")
 
         probe_t = (float(cues[0]["at"]) + float(cues[0]["until"])) * 0.5
+        sc = lambda v: int(round(v * SCALE))
         a = np.asarray(render_frame(s, probe_t))
         b = np.asarray(render_frame(s, min(dur - 1e-4, probe_t + 1.0 / fps)))
-        hdr = int(np.abs(a[10:80, 40:900].astype(int) - b[10:80, 40:900].astype(int)).max())
-        sub = int(np.abs(a[730:800, 100:1340].astype(int) - b[730:800, 100:1340].astype(int)).max())
+        hdr = int(np.abs(a[sc(10):sc(80), sc(40):sc(900)].astype(int) - b[sc(10):sc(80), sc(40):sc(900)].astype(int)).max())
+        sub = int(np.abs(a[sc(730):sc(800), sc(100):sc(1340)].astype(int) - b[sc(730):sc(800), sc(100):sc(1340)].astype(int)).max())
         tag = " (full-motion)" if key in full_motion else ""
         print(f"  [{s['index']:02d}] {key:18s} cues={len(cues)} dur={dur:6.2f}s hdr={hdr} sub={sub}{tag}")
         if hdr != 0:
