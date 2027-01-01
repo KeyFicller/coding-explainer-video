@@ -5,7 +5,18 @@ description: Produce crisp 60 fps zero-jitter educational technical videos combi
 
 # Coding Explainer Video (General-Purpose · 60 fps · Zero-Jitter)
 
-A reusable toolkit for turning **any technical topic** — open-source repos, tech stacks, systems internals, GPU/graphics pipelines, classic technical books, language comparisons, or algorithms — into sharp `1440×810` **`60 fps`** H.264 + AAC (`-16 LUFS`) explainer videos.
+A reusable toolkit for turning **any technical topic** — open-source repos, tech stacks, systems internals, GPU/graphics pipelines, classic technical books, language comparisons, or algorithms — into sharp `1920×1080` **`60 fps`** H.264 + AAC (`-16 LUFS`) explainer videos built for **understanding and visualizing**.
+
+## Pedagogy & Tone (Understanding & Visualizing)
+
+Video polish serves comprehension — the script itself must derive the idea cleanly:
+
+1. **Smart-Engineer Audience, No Baby Talk**: Write for a capable practitioner. Explain directly using real code, bytes, bits, memory layouts, control flow, and measurements — avoid contrived or childish everyday analogies that obscure the actual mechanism.
+2. **Derive, Don't Dump**: Follow a strict causal chain across scenes: **Observed problem / anomaly → naive approach & its concrete cost → underlying constraint / mechanism → clean fix or abstraction → measured verification & trade-offs**. Each beat should answer the question raised by the previous beat.
+3. **Earned Terminology**: Never introduce un-derived jargon in batches. Show the concrete behavior on screen first, then attach the formal term once its role is already visible.
+4. **Narrow Depth Over Shallow Breadth**: Keep each episode focused on **1–2 core mechanisms**. Defer tangential alternatives, advanced optimizations, or secondary topics to separate follow-up episodes.
+5. **Restrained, Exact Voice**: Use calm, matter-of-fact narration. Avoid hype phrasing and unnecessary exclamation marks; let empirical results and clear visuals carry the impact.
+6. **Animate Mechanisms, Not Slides**: Use `FULL_MOTION_KEYS` when a concept involves real progression (state transitions, pointers, bus/data movement, iterative loops, shrinking/growing ranges) so viewers watch the mechanism unfold at `60 fps`.
 
 ## Core Design Principles
 
@@ -22,7 +33,7 @@ A reusable toolkit for turning **any technical topic** — open-source repos, te
 
 | Setting | Value |
 | --- | --- |
-| **1** | `1920×1080` | `CEV_RES=1080p` (default), `1440p` (2K), or `810p` |
+| Resolution | `1920×1080` (`CEV_RES=1080p` default, `1440p` 2K, or `810p`) |
 | Audio | `edge-tts` (`zh-CN-YunyangNeural`, `RATE="-4%"`, `PITCH="-1Hz"`), `WordBoundary` alignment (`make_voice.py`) |
 | Mux | `loudnorm=I=-16:LRA=8:TP=-2`, AAC `48 kHz` `144 kbps`, `-movflags +faststart`, embedded chapter bookmarks |
 
@@ -41,7 +52,7 @@ Copy into a fresh episode directory (e.g. `/tmp/<episode>/`), then customize `sc
 
 | Script | Role |
 | --- | --- |
-| `scripts/z3b_engine.py` | Rendering core: `Canvas3B`, `Comic Sans MS Bold` + `PingFang` mixed typography, `@mark:` anchor parser, auto-fitting spotlighted `code_panel` (returns screen-space token anchors), `signal_arc_world`/`screen`, `pill`, `chrome` HUD, balanced subtitle wrapper |
+| `scripts/z3b_engine.py` | Rendering core: `Canvas3B`, `Comic Sans MS Bold` + `PingFang` mixed typography, per-language syntax highlighting (`cpp`/CUDA, `py`, `ts`, `glsl` with preprocessor, declared-type, call-site colors & content-sniff fallback), `@mark:` anchor parser, auto-fitting spotlighted `code_panel` (returns screen-space token anchors), `signal_arc_world`/`screen`, `pill`, `chrome` HUD, balanced subtitle wrapper |
 | `scripts/layout_primitives.py` | Domain-agnostic visual blocks: `draw_intro_card`, `draw_hero_frame`, `draw_node_flow`, `draw_cell_strip`, `draw_grid`, `draw_swimlanes`, `draw_columns` (1–3 columns, any languages), `draw_terminal` |
 | `scripts/template_visuals.py` | Minimal starter `visuals.py` showing how to compose the primitives (copy to `visuals.py`) |
 | `scripts/make_voice.py` | Cue-by-cue `edge-tts` synthesis with retries (`sem=2`), spoken-only `PRONUNCIATIONS` map, `WordBoundary` timestamps, optional `~` thinking pauses (`5.6s` quiz / `4.0s` reflection), exact `60 fps` PCM alignment (`400` samples/frame @ `24 kHz`) |
@@ -81,7 +92,7 @@ Format: `scene_key|Display Title|Corner Tag|Narration`
 - [ ] Step 1: Read source / gather facts; write & execute local verification code
 - [ ] Step 2: Copy scripts/ into /tmp/<episode>/ (rename template_visuals.py -> visuals.py)
 - [ ] Step 3: Finalize code panels (@mark: anchors) FIRST, then write script.txt & visuals.py
-- [ ] Step 4: Extend PRONUNCIATIONS; run make_voice.py & render_all.py --montage
+- [ ] Step 4: Run a quick script audit (earned terms, no contrived analogies, no `^`/`**`/backticks); add optional `./pronunciations.json`; run `build.sh --qa-only`
 - [ ] Step 5: Visually inspect qa-keyframes.jpg & qa-montage.jpg + run zero-jitter diff check
 - [ ] Step 6: Run render_all.py --render60, mux.sh, spotcheck.py (inspect qa-encoded.jpg), ffprobe & full decode check
 ```
@@ -113,13 +124,15 @@ for s in tl["scenes"]:
 '
 ```
 Expect `hdr=0 sub=0`.
-3. **Inspect `qa-encoded.jpg`** from `spotcheck.py` after muxing, confirm `ffprobe` shows `1440×810`, `60/1`, matching A/V durations and chapters, and confirm full `-v error -xerror` decode returns `0` errors.
+3. **Inspect `qa-encoded.jpg`** from `spotcheck.py` after muxing, confirm `ffprobe` shows the target resolution (default `1920×1080`), `60/1`, matching A/V durations and chapters, and confirm full `-v error -xerror` decode returns `0` errors.
 
 ## Critical Pitfalls to Avoid
-- **Never put literal `^` in `script.txt` narration** (e.g. `x ^= y`, `O(n^2)`): `^` splits cues! Write prose or superscript `²`.
-- **Never leave markdown `**`** in `script.txt` (renders literally in subtitles).
+- **Never put literal `^` in `script.txt` narration** (or inside `pronunciations.json` keys that won't fire before cue splitting): `^` splits cues! Write prose or superscript `²`.
+- **Never leave markdown `**` or literal backticks** in `script.txt` or canvas titles/notes (they render literally).
+- **Avoid missing-glyph symbols** (e.g. `✓`) — prefer ASCII labels like `OK:` or visually verify every symbol in `qa-montage.jpg`.
 - **Never pass `\n` to `draw_mixed()`** — split multi-line strings explicitly.
 - **Avoid frame-by-frame font zooming** over text — causes FreeType shimmer. Keep text pixel-locked; animate highlights, pulses, arcs, pointers, and playheads.
 - **Right-to-left Bézier arcs (`dx < 0`)**: negative `bend` curves downward underneath nodes.
 - **Continuous-motion scenes**: list their keys in `FULL_MOTION_KEYS` in `visuals.py` so `render_all.py` renders every 60 fps frame without progress-pixel caching.
+- **Sub-cue `verify_frames.py` note**: `hdr=0` is mandatory; a single `sub!=0` warning at midpoint can simply be a sentence boundary switch — verify the adjacent frames visually.
 - **macOS `/tmp` cleanup**: rebuild `/tmp/venv-video` if `PIL` or `edge_tts` goes missing.

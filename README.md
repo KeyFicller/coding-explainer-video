@@ -2,7 +2,7 @@
 
 # `coding-explainer-video`
 
-**An Agent Skill that turns code, architectures, and technical ideas into `60 fps` zero-jitter explainer videos.**
+**Understanding & Visualizing — an Agent Skill that turns code, architectures, and technical ideas into `60 fps` zero-jitter explainer videos.**
 
 [![60 fps](https://img.shields.io/badge/60_fps-1920×1080_1080p-58C4DD?style=flat-square)](assets/demo.gif)
 [![Comic Sans](https://img.shields.io/badge/font-Comic_Sans_MS_Bold-65DBBB?style=flat-square)](scripts/z3b_engine.py)
@@ -21,7 +21,8 @@ Give your AI agent a codebase, concept, book chapter, or comparison — it write
 - **Zachary Huang-inspired focus** — obsidian canvas, spotlight dimming, glowing Bézier signal arcs
 - **Multiple layouts** — full-canvas architecture maps, split code/diagram views, terminal traces, 1–3 column comparisons, 1D/2D grids, concurrency swimlanes
 - **Verified code & sync** — `@mark:` line anchors, real stdout capture, `WordBoundary` timing, pre- & post-encode visual QA
-- **Zero-hardcode & HiDPI** — per-episode `pronunciations.json`, env knobs (`CEV_RES`, `CEV_VOICE`, `CEV_RATE`, `CEV_PITCH`, `CEV_FPS`), cross-platform fonts, `cam.to_screen` HiDPI primitives
+- **Zero-hardcode & HiDPI** — per-language syntax highlighting (`C++/CUDA`, `Python`, `TS`, `GLSL`), per-episode `pronunciations.json`, env knobs (`CEV_RES`, `CEV_VOICE`, `CEV_RATE`, `CEV_PITCH`, `CEV_FPS`), cross-platform fonts, `cam.to_screen` HiDPI primitives
+- **Derive, don't dump** — problem → naive approach & cost → mechanism → verified trade-offs, with no filler analogies
 
 ## Demos
 
