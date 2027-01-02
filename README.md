@@ -13,7 +13,7 @@
 
 **An Agent Skill that compiles real code, captures real outputs, and renders `1080p60` zero-jitter explainer films built for understanding.**
 
-[Showcase](#-showcase) · [Pipeline](#-how-it-works) · [Quick Start](#-quick-start) · [Toolkit](#-toolkit)
+[Showcase](#-showcase) · [Quick Start](#-quick-start)
 
 </div>
 
@@ -88,19 +88,6 @@ Every frame below is rendered directly at `1920×1080` from real compiled progra
 
 ---
 
-## ⚙️ How It Works
-
-```mermaid
-flowchart LR
-  A["Real Code & Outputs"] --> B["script.txt + @mark:"]
-  B --> C["edge-tts v2 + WordBoundary"]
-  C --> D["QA: hdr=0 + Montage"]
-  D --> E["Parallel 1080p60 Encode"]
-  E --> F["Loudnorm + Chapters + -xerror"]
-```
-
----
-
 ## 🚀 Quick Start
 
 ```bash
@@ -117,19 +104,6 @@ zsh build.sh "Episode Title" out.mp4             # render, mux (-16 LUFS), spotc
 ```
 
 Configure via environment variables: `CEV_RES` (`1080p` \| `1440p` \| `810p`), `CEV_FPS` (`60`), `CEV_VOICE`, `CEV_RATE`, `CEV_PITCH`, `CEV_PROXY`. Put episode-specific pronunciation overrides in `./pronunciations.json`.
-
----
-
-## 🧰 Toolkit
-
-| Script | Responsibility |
-| --- | --- |
-| [`z3b_engine.py`](scripts/z3b_engine.py) | `Canvas3B`, mixed Comic Sans Bold + CJK typography, per-language syntax highlighter, `@mark:` anchors, Bézier signal arcs |
-| [`layout_primitives.py`](scripts/layout_primitives.py) | `draw_intro_card`, `draw_node_flow`, `draw_cell_strip`, `draw_grid`, `draw_swimlanes`, `draw_columns`, `draw_terminal` |
-| [`make_voice.py`](scripts/make_voice.py) | `edge-tts` v2 (`api.msedgeservices.com`), `WordBoundary` sync, `CEV_PROXY`, thinking pauses (`~`), exact 60 fps PCM |
-| [`verify_frames.py`](scripts/verify_frames.py) | Pre-encode QA: cue checks, stray markdown detection, native resolution & `hdr=0 sub=0` jitter audit |
-| [`render_all.py`](scripts/render_all.py) | Parallel H.264 segment encoder, chapter metadata, `qa-montage.jpg` & `qa-keyframes.jpg` |
-| [`mux.sh`](scripts/mux.sh) · [`spotcheck.py`](scripts/spotcheck.py) · [`build.sh`](scripts/build.sh) | One-command concat, `-16 LUFS` loudnorm, chapter embedding, post-mux `qa-encoded.jpg` & `-xerror` decode |
 
 <div align="center">
 <br/>
