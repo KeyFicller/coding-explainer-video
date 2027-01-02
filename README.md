@@ -5,9 +5,7 @@
 <br/>
 
 [![1080p60](https://img.shields.io/badge/output-1920%C3%971080%20%40%2060fps-58C4DD?style=for-the-badge&logo=youtube&logoColor=white)](assets/demo.gif)
-[![Zero Jitter](https://img.shields.io/badge/jitter-hdr%3D0%20verified-65DBBB?style=for-the-badge)](scripts/verify_frames.py)
-[![Audio](https://img.shields.io/badge/audio-edge--tts%20v2%20%C2%B7%20--16%20LUFS-C792EA?style=for-the-badge)](scripts/make_voice.py)
-[![License](https://img.shields.io/badge/license-MIT-F4C95D?style=for-the-badge)](LICENSE)
+[![Audio](https://img.shields.io/badge/audio-edge--tts%20%C2%B7%20--16%20LUFS-C792EA?style=for-the-badge)](scripts/make_voice.py)
 
 <br/>
 
