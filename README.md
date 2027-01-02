@@ -75,17 +75,6 @@ Every frame below is rendered directly at `1920×1080` from real compiled progra
   </tr>
 </table>
 
-<details>
-<summary><b>More layouts (signal arcs &amp; 1D range strips)</b></summary>
-<br/>
-<table>
-  <tr>
-    <td width="50%"><img src="assets/showcase_05_signalarc.png" alt="Code line linked to live compiler output card"/><p align="center"><sub><b>Signal Arc</b> · Code token linked to compiler output (<code>magic_enum</code>)</sub></p></td>
-    <td width="50%"><img src="assets/showcase_06_cellstrip.png" alt="1D scan range strip with HiDPI pointers"/><p align="center"><sub><b>Range Strip</b> · 1D memory/search cells with HiDPI pointers</sub></p></td>
-  </tr>
-</table>
-</details>
-
 ---
 
 ## 🚀 Quick Start
