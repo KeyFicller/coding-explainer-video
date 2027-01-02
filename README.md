@@ -1,63 +1,137 @@
 <div align="center">
 
-# `coding-explainer-video`
+<img src="assets/hero_banner.png" alt="coding-explainer-video hero banner" width="100%"/>
 
-**Understanding & Visualizing — an Agent Skill that turns code, architectures, and technical ideas into `60 fps` zero-jitter explainer videos.**
+<br/>
 
-[![60 fps](https://img.shields.io/badge/60_fps-1920×1080_1080p-58C4DD?style=flat-square)](assets/demo.gif)
-[![Comic Sans](https://img.shields.io/badge/font-Comic_Sans_MS_Bold-65DBBB?style=flat-square)](scripts/z3b_engine.py)
-[![Audio](https://img.shields.io/badge/edge--tts--16_LUFS-C792EA?style=flat-square)](scripts/make_voice.py)
-[![MIT](https://img.shields.io/badge/license-MIT-F4C95D?style=flat-square)](LICENSE)
+[![1080p60](https://img.shields.io/badge/output-1920%C3%971080%20%40%2060fps-58C4DD?style=for-the-badge&logo=youtube&logoColor=white)](assets/demo.gif)
+[![Zero Jitter](https://img.shields.io/badge/jitter-hdr%3D0%20verified-65DBBB?style=for-the-badge)](scripts/verify_frames.py)
+[![Audio](https://img.shields.io/badge/audio-edge--tts%20v2%20%C2%B7%20--16%20LUFS-C792EA?style=for-the-badge)](scripts/make_voice.py)
+[![License](https://img.shields.io/badge/license-MIT-F4C95D?style=for-the-badge)](LICENSE)
 
-<img src="assets/demo.gif" alt="coding-explainer-video demo" width="100%"/>
+<br/>
+
+**An Agent Skill that compiles real code, captures real outputs, and renders `1080p60` zero-jitter explainer films built for understanding.**
+
+[Showcase](#-showcase) · [Pipeline](#-how-it-works) · [Quick Start](#-quick-start) · [Toolkit](#-toolkit)
 
 </div>
 
-## What It Does
+---
 
-Give your AI agent a codebase, concept, book chapter, or comparison — it writes & runs real code first, synthesizes calm narration, renders native `1920×1080` (or `CEV_RES=1440p`) **`60 fps`** visuals with **zero text jitter** (`diff = 0`), muxes chapters + `-16 LUFS` audio, and verifies the final MP4.
+<p align="center">
+  <img src="assets/demo.gif" alt="Live 60fps mechanism reel: barycentric interpolation, clip-to-NDC depth curve, and cross-thread signal swimlane" width="100%"/>
+  <br/>
+  <sub>Live reel from real episodes: <b>barycentric coordinates + GPU warp proof</b> · <b>Clip → NDC depth curve</b> · <b>cross-thread <code>QMetaCallEvent</code> swimlane</b></sub>
+</p>
 
-- **3Blue1Brown-style intuition** — live mechanism visuals instead of repeating text slides
-- **Zachary Huang-inspired focus** — obsidian canvas, spotlight dimming, glowing Bézier signal arcs
-- **Multiple layouts** — full-canvas architecture maps, split code/diagram views, terminal traces, 1–3 column comparisons, 1D/2D grids, concurrency swimlanes
-- **Verified code & sync** — `@mark:` line anchors, real stdout capture, `WordBoundary` timing, pre- & post-encode visual QA
-- **Zero-hardcode & HiDPI** — per-language syntax highlighting (`C++/CUDA`, `Python`, `TS`, `GLSL`), per-episode `pronunciations.json`, env knobs (`CEV_RES`, `CEV_VOICE`, `CEV_RATE`, `CEV_PITCH`, `CEV_FPS`), cross-platform fonts, `cam.to_screen` HiDPI primitives
-- **Derive, don't dump** — problem → naive approach & cost → mechanism → verified trade-offs, with no filler analogies
+---
 
-## Demos
+## ✨ What Makes It Different
+
+| Principle | What Happens Under the Hood |
+| --- | --- |
+| **Grounded in real execution** | Compiles and runs your C++, Python, TypeScript, Qt, or OpenGL code first — every stdout line, memory offset, benchmark, and framebuffer render is verbatim. |
+| **Zero-jitter `60 fps` engine** | Pixel-snapped `Camera(720, 385, 1.0)` locks text during reading beats (`hdr=0 sub=0` verified); `FULL_MOTION_KEYS` animate mechanisms smoothly at native `60 fps`. |
+| **Focus & visual variety** | Obsidian `#090C12` canvas, per-language syntax highlighting (`C++/CUDA`, `Python`, `TS`, `GLSL`), `@mark:` spotlight dimming, and Bézier signal arcs linking code tokens directly to live diagrams. |
+| **Comprehension-time pacing** | Budgets `~45–90s` per new mechanism with variable cue counts, `WordBoundary` timestamp alignment, optional thinking pauses (`~`), and embedded chapter bookmarks. |
+
+---
+
+## 🎬 Showcase
+
+Every frame below is rendered directly at `1920×1080` from real compiled programs on Apple M4 — zero mockups, zero slide templates.
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/showcase_01_fullcanvas.png" alt="Full-canvas architecture flow"/><p align="center"><sub><b>Full-Canvas Map</b> · Architecture &amp; signal flow</sub></p></td>
-    <td width="50%"><img src="assets/showcase_02_leftright.png" alt="Split code and peeling planes"/><p align="center"><sub><b>Split View</b> · Code + peeling dual planes</sub></p></td>
+    <td width="50%">
+      <img src="assets/showcase_gl_pipeline.png" alt="OpenGL 4.1 rendering pipeline with four live GPU renders"/>
+      <p align="center"><sub><b>Pipeline + Live Renders</b> · OpenGL 4.1 stages with real framebuffer outputs</sub></p>
+    </td>
+    <td width="50%">
+      <img src="assets/showcase_gl_barycentric.png" alt="Real-time barycentric interpolation and affine vs perspective checkerboard"/>
+      <p align="center"><sub><b>Live Math + GPU Proof</b> · Barycentric triangle beside <code>noperspective</code> vs <code>smooth</code></sub></p>
+    </td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/showcase_03_terminal.png" alt="Terminal trace to causal gates"/><p align="center"><sub><b>Trace View</b> · Real stdout linked to gates</sub></p></td>
-    <td width="50%"><img src="assets/showcase_04_3col.png" alt="Matrix transform and 3-column spotlight"/><p align="center"><sub><b>Comparison</b> · 2D grid + 3-language spotlight</sub></p></td>
+    <td width="50%">
+      <img src="assets/showcase_gl_fbo.png" alt="Two-pass FBO Sobel edge detection and gamma post-processing"/>
+      <p align="center"><sub><b>Two-Pass FBO</b> · Fullscreen triangle (no VBO) · Sobel + Gamma <code>1/2.2</code></sub></p>
+    </td>
+    <td width="50%">
+      <img src="assets/showcase_qt_moc.png" alt="Verbatim Qt moc generated source code spotlight comparison"/>
+      <p align="center"><sub><b>Dual-Column Source Diff</b> · Header vs verbatim <code>moc_qt_core_demo.cpp</code></sub></p>
+    </td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/showcase_05_signalarc.png" alt="Code line linked to live compiler output card"/><p align="center"><sub><b>Signal Arc</b> · Code line linked to compiler output (<code>magic_enum</code>)</sub></p></td>
-    <td width="50%"><img src="assets/showcase_06_cellstrip.png" alt="1D scan range strip with HiDPI pointers"/><p align="center"><sub><b>Range Strip</b> · 1D cells + HiDPI pointers (<code>magic_enum</code>)</sub></p></td>
+    <td width="50%">
+      <img src="assets/showcase_qt_swimlane.png" alt="60fps cross-thread Qt QueuedConnection swimlane"/>
+      <p align="center"><sub><b>60 fps Swimlane</b> · <code>DirectConnection</code> vs <code>QueuedConnection</code> event travel</sub></p>
+    </td>
+    <td width="50%">
+      <img src="assets/showcase_gl_gallery.png" alt="Six real Apple M4 OpenGL 4.1 framebuffer renders and debug checklist"/>
+      <p align="center"><sub><b>Render Gallery &amp; Checklist</b> · Wire · Normal · Depth · Lit · Sobel · Interp</sub></p>
+    </td>
   </tr>
 </table>
 
-## Quick Start
+<details>
+<summary><b>More layouts (signal arcs &amp; 1D range strips)</b></summary>
+<br/>
+<table>
+  <tr>
+    <td width="50%"><img src="assets/showcase_05_signalarc.png" alt="Code line linked to live compiler output card"/><p align="center"><sub><b>Signal Arc</b> · Code token linked to compiler output (<code>magic_enum</code>)</sub></p></td>
+    <td width="50%"><img src="assets/showcase_06_cellstrip.png" alt="1D scan range strip with HiDPI pointers"/><p align="center"><sub><b>Range Strip</b> · 1D memory/search cells with HiDPI pointers</sub></p></td>
+  </tr>
+</table>
+</details>
 
-Requires Python `3.10+` and `ffmpeg` / `ffprobe` (`brew install ffmpeg`).
+---
 
-```bash
-python3 -m venv /tmp/venv-video
-/tmp/venv-video/bin/pip install -r requirements.txt
+## ⚙️ How It Works
 
-mkdir -p /tmp/my-video && cp scripts/* /tmp/my-video/
-mv /tmp/my-video/template_visuals.py /tmp/my-video/visuals.py
-# Edit script.txt, visuals.py (optional pronunciations.json), then:
-zsh build.sh "My Video" out.mp4 --qa-only   # check frames first
-CEV_RES=1080p zsh build.sh "My Video" out.mp4
+```mermaid
+flowchart LR
+  A["Real Code & Outputs"] --> B["script.txt + @mark:"]
+  B --> C["edge-tts v2 + WordBoundary"]
+  C --> D["QA: hdr=0 + Montage"]
+  D --> E["Parallel 1080p60 Encode"]
+  E --> F["Loudnorm + Chapters + -xerror"]
 ```
 
-Drop this folder into `~/.agents/skills/` (or `~/.cursor/skills/`) to use it as an Agent Skill. Full specs, cross-platform font notes, and gotchas live in [`SKILL.md`](SKILL.md).
+---
 
-## License
+## 🚀 Quick Start
 
-[MIT](LICENSE)
+```bash
+# 1. Install skill dependencies
+python3 -m venv /tmp/venv-video
+/tmp/venv-video/bin/pip install -q -r requirements.txt
+# Requires ffmpeg & ffprobe in PATH
+
+# 2. Scaffold an episode & run QA -> final 1080p60 MP4
+mkdir -p /tmp/my-episode && cp scripts/*.py scripts/*.sh /tmp/my-episode/
+cd /tmp/my-episode && cp template_visuals.py visuals.py
+zsh build.sh "Episode Title" out.mp4 --qa-only   # inspect qa-montage.jpg & qa-keyframes.jpg
+zsh build.sh "Episode Title" out.mp4             # render, mux (-16 LUFS), spotcheck & audit
+```
+
+Configure via environment variables: `CEV_RES` (`1080p` \| `1440p` \| `810p`), `CEV_FPS` (`60`), `CEV_VOICE`, `CEV_RATE`, `CEV_PITCH`, `CEV_PROXY`. Put episode-specific pronunciation overrides in `./pronunciations.json`.
+
+---
+
+## 🧰 Toolkit
+
+| Script | Responsibility |
+| --- | --- |
+| [`z3b_engine.py`](scripts/z3b_engine.py) | `Canvas3B`, mixed Comic Sans Bold + CJK typography, per-language syntax highlighter, `@mark:` anchors, Bézier signal arcs |
+| [`layout_primitives.py`](scripts/layout_primitives.py) | `draw_intro_card`, `draw_node_flow`, `draw_cell_strip`, `draw_grid`, `draw_swimlanes`, `draw_columns`, `draw_terminal` |
+| [`make_voice.py`](scripts/make_voice.py) | `edge-tts` v2 (`api.msedgeservices.com`), `WordBoundary` sync, `CEV_PROXY`, thinking pauses (`~`), exact 60 fps PCM |
+| [`verify_frames.py`](scripts/verify_frames.py) | Pre-encode QA: cue checks, stray markdown detection, native resolution & `hdr=0 sub=0` jitter audit |
+| [`render_all.py`](scripts/render_all.py) | Parallel H.264 segment encoder, chapter metadata, `qa-montage.jpg` & `qa-keyframes.jpg` |
+| [`mux.sh`](scripts/mux.sh) · [`spotcheck.py`](scripts/spotcheck.py) · [`build.sh`](scripts/build.sh) | One-command concat, `-16 LUFS` loudnorm, chapter embedding, post-mux `qa-encoded.jpg` & `-xerror` decode |
+
+<div align="center">
+<br/>
+<sub>Licensed under <a href="LICENSE">MIT</a> · Read <a href="SKILL.md">SKILL.md</a> for the complete pedagogy &amp; agent workflow.</sub>
+</div>
