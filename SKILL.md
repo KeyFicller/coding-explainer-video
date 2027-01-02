@@ -87,7 +87,7 @@ Format: `scene_key|Display Title|Corner Tag|Narration`
 - `^` splits cues (stages `k = 0, 1, 2, ...` inside a scene).
 - `~` inserts a thinking pause (`5.6s` if `"quiz"` in key, else `4.0s`).
 - For sub-cue line jumps, inspect `words` offsets inside `timeline.json` (`word["at"] - cue["at"]`) so highlights jump on the exact millisecond a line or identifier is spoken.
-- Put episode-specific spoken overrides in an optional `./pronunciations.json` (`{"term": "spoken"}`) in your working folder — keep `scripts/make_voice.py` generic with only universal acronyms. Configure voice/pace via `CEV_VOICE`, `CEV_RATE`, `CEV_PITCH`, and `CEV_FPS`.
+- Put episode-specific spoken overrides in an optional `./pronunciations.json` (`{"term": "spoken"}`) in your working folder — keep `scripts/make_voice.py` generic with only universal acronyms. Configure voice/pace/proxy via `CEV_VOICE`, `CEV_RATE`, `CEV_PITCH`, `CEV_FPS`, and `CEV_PROXY` (falls back to `HTTPS_PROXY`/`HTTP_PROXY`).
 
 ## Production & Verification Workflow
 

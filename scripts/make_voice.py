@@ -8,6 +8,7 @@ Environment overrides:
   CEV_RATE   (default: -4%)
   CEV_PITCH  (default: -1Hz)
   CEV_FPS    (default: 60)
+  CEV_PROXY  (optional HTTP/HTTPS proxy URL; falls back to HTTPS_PROXY / HTTP_PROXY)
 """
 from __future__ import annotations
 
@@ -22,6 +23,19 @@ import wave
 from pathlib import Path
 
 import edge_tts
+import edge_tts.communicate
+
+# Microsoft migrated Edge Read Aloud from speech.platform.bing.com (v1) to api.msedgeservices.com (v2).
+edge_tts.communicate.WSS_URL = (
+    "wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1"
+    "?Ocp-Apim-Subscription-Key=" + edge_tts.constants.TRUSTED_CLIENT_TOKEN
+)
+TTS_PROXY = (
+    os.environ.get("CEV_PROXY")
+    or os.environ.get("HTTPS_PROXY")
+    or os.environ.get("HTTP_PROXY")
+    or None
+)
 
 HERE = Path(__file__).resolve().parent
 VOICE = os.environ.get("CEV_VOICE", "zh-CN-YunyangNeural")
@@ -87,7 +101,7 @@ async def synth_one(key: str, spoken: str, cache_dir: Path, force: bool = False)
     if not force and mp3.exists() and wj.exists() and mp3.stat().st_size > 1000:
         return
     comm = edge_tts.Communicate(
-        spoken, VOICE, rate=RATE, pitch=PITCH, boundary="WordBoundary"
+        spoken, VOICE, rate=RATE, pitch=PITCH, boundary="WordBoundary", proxy=TTS_PROXY
     )
     audio = bytearray()
     words = []
