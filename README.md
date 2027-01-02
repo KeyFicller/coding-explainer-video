@@ -25,17 +25,6 @@
 
 ---
 
-## ✨ What Makes It Different
-
-| Principle | What Happens Under the Hood |
-| --- | --- |
-| **Grounded in real execution** | Compiles and runs your C++, Python, TypeScript, Qt, or OpenGL code first — every stdout line, memory offset, benchmark, and framebuffer render is verbatim. |
-| **Zero-jitter `60 fps` engine** | Pixel-snapped `Camera(720, 385, 1.0)` locks text during reading beats (`hdr=0 sub=0` verified); `FULL_MOTION_KEYS` animate mechanisms smoothly at native `60 fps`. |
-| **Focus & visual variety** | Obsidian `#090C12` canvas, per-language syntax highlighting (`C++/CUDA`, `Python`, `TS`, `GLSL`), `@mark:` spotlight dimming, and Bézier signal arcs linking code tokens directly to live diagrams. |
-| **Comprehension-time pacing** | Budgets `~45–90s` per new mechanism with variable cue counts, `WordBoundary` timestamp alignment, optional thinking pauses (`~`), and embedded chapter bookmarks. |
-
----
-
 ## 🎬 Showcase
 
 Every frame below is rendered directly at `1920×1080` from real compiled programs on Apple M4 — zero mockups, zero slide templates.
